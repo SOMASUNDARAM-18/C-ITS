@@ -24,7 +24,7 @@ function Card({ icon, label, value, accent = 'text-accent-cyan', delay = 0 }) {
 export default function StatsCards({ stats, connectionStatus, rtt }) {
   const items = [
     { icon: <FiUsers />, label: 'Connected Vehicles', value: stats.connectedVehicles ?? 0 },
-    { icon: <FiTruck />, label: 'Nearby Vehicles', value: stats.nearbyCount ?? 0 },
+    { icon: <FiTruck />, label: 'Nearby Vehicles (500m)', value: stats.nearbyCount ?? 0 },
     { icon: <FiAlertTriangle />, label: 'Collision Alerts', value: stats.collisionAlerts ?? 0, accent: 'text-risk-collision' },
     { icon: <FiActivity />, label: 'Emergency Vehicles', value: stats.emergencyVehicles ?? 0, accent: 'text-risk-emergency' },
     { icon: <FiActivity />, label: 'Average Speed', value: `${stats.averageSpeed ?? 0} km/h` },

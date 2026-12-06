@@ -9,6 +9,7 @@ import { useGeolocation } from '../hooks/useGeolocation'
 import { useWebSocket } from '../hooks/useWebSocket'
 import { predictCollision, RISK } from '../utils/collisionPrediction'
 import { useAuth } from '../context/AuthContext'
+import api from '../api/axios'
 
 const UPDATE_INTERVAL_MS = 100 // spec: send position every 100ms
 
@@ -19,10 +20,35 @@ export default function Dashboard() {
   const [clock, setClock] = useState(new Date())
   const [speedHistory, setSpeedHistory] = useState([])
   const [packetHistory, setPacketHistory] = useState([])
+  const [serverStats, setServerStats] = useState(null)
+  const [serverStatsError, setServerStatsError] = useState('')
 
   const accessToken = localStorage.getItem('citsx_access_token')
   const { position: geoPosition, error: geoError } = useGeolocation({ enabled: true })
   const { status: wsStatus, nearbyVehicles, events, rtt, send } = useWebSocket(accessToken)
+
+  useEffect(() => {
+    let mounted = true
+
+    async function loadStats() {
+      try {
+        const { data } = await api.get('/api/stats')
+        if (!mounted) return
+        setServerStats(data)
+        setServerStatsError('')
+      } catch (error) {
+        if (!mounted) return
+        setServerStatsError(error.response?.data?.detail || 'Unable to load live server statistics')
+      }
+    }
+
+    void loadStats()
+    const intervalId = setInterval(loadStats, 3000)
+    return () => {
+      mounted = false
+      clearInterval(intervalId)
+    }
+  }, [])
 
   // Only use coordinates supplied by the device's live geolocation.
   const self = useMemo(() => {
@@ -130,6 +156,7 @@ export default function Dashboard() {
             <p className="text-xs text-slate-400">
               Data: <span className="text-accent-cyan font-mono">Live</span>
               {geoError && <span className="text-risk-warning ml-2">GPS unavailable, your position is hidden</span>}
+              {serverStatsError && <span className="text-risk-warning ml-2">{serverStatsError}</span>}
             </p>
           </div>
           <div className="font-mono text-sm text-slate-300">{clock.toLocaleTimeString()}</div>
@@ -137,13 +164,13 @@ export default function Dashboard() {
 
         <StatsCards
           stats={{
-            connectedVehicles: effectiveNearby.length + 1,
+            connectedVehicles: serverStats?.connectedVehicles,
             nearbyCount: effectiveNearby.length,
             collisionAlerts,
             emergencyVehicles: emergencyCount,
-            averageSpeed: avgSpeed,
-            packetsSent: packetHistory.reduce((s, p) => s + p.sent, 0),
-            packetsReceived: packetHistory.reduce((s, p) => s + p.received, 0),
+            averageSpeed: serverStats?.averageSpeed ?? avgSpeed,
+            packetsSent: serverStats?.packetsSent,
+            packetsReceived: serverStats?.packetsReceived,
           }}
           connectionStatus={wsStatus}
           rtt={rtt}
