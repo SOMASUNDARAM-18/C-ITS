@@ -45,10 +45,18 @@ async def connect_to_mongo():
         await db.users.create_index("email", unique=True)
         await db.users.create_index("vehicleId", unique=True)
     except Exception as exc:  # noqa: BLE001
+        if settings.ENVIRONMENT.strip().lower() == "production":
+            if client:
+                client.close()
+                client = None
+            db = None
+            USING_MEMORY_FALLBACK = False
+            logger.error("MongoDB unavailable. In-memory fallback is disabled in production.")
+            raise RuntimeError("Production requires a reachable MongoDB database.") from None
+
         logger.warning(
-            "MongoDB unavailable (%s). Falling back to in-memory storage. "
-            "This is fine for a local demo but NOT for production.",
-            exc,
+            "MongoDB unavailable (%s). Falling back to in-memory storage for local development.",
+            type(exc).__name__,
         )
         USING_MEMORY_FALLBACK = True
 

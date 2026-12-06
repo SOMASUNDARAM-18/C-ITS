@@ -1,19 +1,15 @@
 # C-ITS — Cooperative Intelligent Transportation System
 
-A Smart City Traffic Command Center that simulates V2V (vehicle-to-vehicle)
+A Smart City Traffic Command Center demonstrating V2V (vehicle-to-vehicle)
 cooperation over ordinary Internet infrastructure (WebSockets) instead of
 DSRC/C-V2X radio hardware. Every "vehicle" is a browser tab running the same
-React app; a FastAPI server brokers position updates between vehicles that
-are near each other, and each client independently predicts collisions —
-the server never touches collision logic.
+React app; a FastAPI server brokers live position updates between nearby
+vehicles, and each client independently predicts collisions — the server
+never touches collision logic.
 
-This has been built and smoke-tested end-to-end in this environment
-(register → login → JWT → authenticated WebSocket → nearby-vehicle
-broadcast, and `npm run build` for the frontend). It's provided to you as a
-runnable codebase rather than a hosted demo, because it needs things this
-chat can't provision for you: a Google Maps API key (billing-gated,
-per-domain), a real MongoDB instance, and multiple physical devices/browser
-tabs each granting GPS permission to genuinely demo "vehicle-to-vehicle."
+The map uses Leaflet and OpenStreetMap tiles and does not require a maps API
+key. A Render Blueprint is provided in `render.yaml`; production hosting
+requires a MongoDB connection string and an always-on backend service.
 
 ## Architecture
 
@@ -30,10 +26,9 @@ Vehicle C (browser) --WebSocket--/
   what's nearby. Every browser tab runs `collisionPrediction.js` on its own
   nearby list.
 - **MongoDB is for persistence only** — users, registration, login history,
-  collision/event logs. If no MongoDB is reachable, the backend
-  transparently falls back to an in-process memory store (logged as a
-  warning) so you can still run the whole thing locally with zero setup.
-  Swap in a real `MONGO_URI` for anything beyond a demo.
+  collision/event logs. Local development can fall back to an in-process
+  memory store if MongoDB is unavailable. Production refuses to start without
+  a reachable MongoDB instance.
 - **Communication layer is isolated** in `websocket_manager.py` /
   `useWebSocket.js` specifically so it can later be swapped for MQTT,
   C-V2X, or DSRC without touching collision-prediction or UI code.
@@ -53,7 +48,7 @@ Vehicle C (browser) --WebSocket--/
   finds closest approach, derives risk level (Safe / Warning / High Risk /
   Collision Imminent), a heuristic collision probability, and
   time-to-collision.
-- Google Maps dashboard: self marker, nearby markers colored by risk,
+- Leaflet/OpenStreetMap dashboard: nearby markers colored by risk,
   predicted "ghost" position marker, animated risk-colored lines,
   comm-radius circle, vehicle detail panel on click.
 - Dashboard: connected/nearby/collision/emergency counts, average speed,
@@ -62,22 +57,17 @@ Vehicle C (browser) --WebSocket--/
   distribution, packets/sec) via Recharts.
 - Admin dashboard: connected vehicles, registered users, server stats
   (role-gated, `role: admin` at registration).
-- Development Mode: generates a 30-vehicle simulated fleet client-side
-  (accel/brake/turn/congestion/emergency behaviors) so one laptop is fully
-  demoable alone. Production Mode shows only real WebSocket-connected
-  vehicles and an explicit "No Active Vehicles" empty state.
+- The map displays only real WebSocket-connected vehicles and shows an
+  explicit "No Active Vehicles" empty state when none are connected.
 
 ## What you'll need to supply
 
-1. **MongoDB**, if you want real persistence instead of the in-memory
-   fallback — set `MONGO_URI` in `backend/.env` (MongoDB Atlas free tier
-   works fine).
+1. **MongoDB** for persistence — set `MONGO_URI` in `backend/.env`.
 2. Multiple physical devices/tabs with GPS permission if you want to see
-   genuine multi-vehicle GPS cooperation instead of Development Mode's
-   simulated fleet.
+   genuine multi-vehicle GPS cooperation.
 
-Note: the map uses Leaflet + free CARTO/OpenStreetMap tiles — no API key or
-billing account required at all.
+The map uses free OpenStreetMap tiles; no map API key or map billing account
+is required.
 
 ## Running it
 
@@ -96,35 +86,44 @@ uvicorn app.main:app --reload --port 8000
 ```bash
 cd frontend
 npm install
-cp .env.example .env         # then set VITE_GOOGLE_MAPS_API_KEY
+cp .env.example .env         # local API and WebSocket URLs default to localhost
 npm run dev
 ```
 
-Open the printed local URL (default `http://localhost:5173`) in one tab,
-register a vehicle, log in — Development Mode will immediately populate a
-simulated fleet around you. Open the same URL in another tab/device (or set
-`VITE_APP_MODE=production` and connect from a second real device) to see
-genuine cross-tab V2V updates over the WebSocket.
+Open the printed local URL (default `http://localhost:5173`) in multiple
+tabs/devices, register vehicles, and grant GPS permission to see live
+WebSocket updates. No dummy vehicles are generated.
 
 To view the admin dashboard, register with `"role": "admin"` (the register
 form defaults to `driver`; either add a role selector in `Register.jsx` or
 register the first admin via the API directly, then log in and visit
 `/admin`).
 
+## Production deployment (Render)
+
+The root-level `render.yaml` defines a Render Blueprint with a static
+frontend and an always-on backend (`0.5 CPU / 512 MB`, currently listed at
+$7/month). The static site is free; MongoDB is external and may have its own
+charges. Render's free web service is not suitable for production because it
+can spin down.
+
+In Render, create a Blueprint from this repository's `main` branch. Enter a
+MongoDB Atlas connection string when prompted for `MONGO_URI`; Render
+generates the JWT secret. Keep secrets in Render's environment settings, not
+in Git or chat. Configure Atlas network access to allow the Render service.
+The Blueprint connects the public HTTPS API and WSS endpoints and sets the
+frontend origin for backend CORS.
+
 ## Known trade-offs / next steps
 
 - JWT logout is stateless (no server-side blocklist yet) — documented in
   `auth.py`. Add a Redis-backed `jti` blocklist for real token revocation.
-- The in-memory Mongo fallback is for zero-config local demos only; don't
-  ship it as-is to production.
-- Development Mode's simulated fleet runs client-side only (it doesn't open
-  30 real authenticated WebSocket connections) so a single laptop can demo
-  the whole system without spinning up fake accounts.
+- The in-memory Mongo fallback is for local development only; production
+  startup fails if MongoDB is unavailable.
 - Bundle isn't code-split yet (~930KB JS, noted by Vite's build warning) —
   fine for a demo, worth `React.lazy`-splitting the map/analytics
   routes before shipping.
-- Traffic heatmap layer, full "Development vs Production" congestion
-  simulation edge cases, and some of the more exotic event types (packet
+- Traffic heatmap layer and some of the more exotic event types (packet
   delay detection, sudden-acceleration detection server-side) are stubbed
   as clear extension points rather than fully built out — the architecture
   is there to add them without restructuring anything.

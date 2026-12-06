@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-const WS_BASE_URL = import.meta.env.VITE_WS_BASE_URL || 'ws://localhost:8000'
+function resolveWebSocketBaseUrl(value) {
+  if (!value) return 'ws://localhost:8000'
+  if (value.startsWith('https://')) return `wss://${value.slice('https://'.length)}`
+  if (value.startsWith('http://')) return `ws://${value.slice('http://'.length)}`
+  return value.includes('://') ? value : `wss://${value}`
+}
+
+const WS_BASE_URL = resolveWebSocketBaseUrl(import.meta.env.VITE_WS_BASE_URL)
 const HEARTBEAT_INTERVAL_MS = 5000
 const RECONNECT_BASE_DELAY_MS = 1000
 const RECONNECT_MAX_DELAY_MS = 15000
