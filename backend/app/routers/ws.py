@@ -38,6 +38,7 @@ async def vehicle_socket(websocket: WebSocket, token: str = Query(...)):
             msg_type = msg.get("type", "update")
 
             if msg_type == "ping":
+                await manager.heartbeat(vehicle_id)
                 await websocket.send_json({"type": "pong", "clientTime": msg.get("clientTime"), "serverTime": time.time()})
                 continue
 

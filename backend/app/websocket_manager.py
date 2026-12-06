@@ -84,6 +84,12 @@ class ConnectionManager:
             cv.is_emergency = data.get("vehicleType") == "Emergency"
         self.packets_received += 1
 
+    async def heartbeat(self, vehicle_id: str):
+        async with self.lock:
+            cv = self.vehicles.get(vehicle_id)
+            if cv:
+                cv.last_seen = time.time()
+
     async def nearby_of(self, vehicle_id: str, radius: Optional[float] = None) -> list[dict]:
         radius = radius or settings.COMM_RADIUS_METERS
         async with self.lock:
