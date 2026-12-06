@@ -99,20 +99,19 @@ form defaults to `driver`; either add a role selector in `Register.jsx` or
 register the first admin via the API directly, then log in and visit
 `/admin`).
 
-## Production deployment (Render)
+## Free demo deployment (Render)
 
-The root-level `render.yaml` defines a Render Blueprint with a static
-frontend and an always-on backend (`0.5 CPU / 512 MB`, currently listed at
-$7/month). The static site is free; MongoDB is external and may have its own
-charges. Render's free web service is not suitable for production because it
-can spin down.
+The root-level `render.yaml` defines a free Render Blueprint with a static
+frontend and a free web backend. Create a Blueprint from this repository's
+`main` branch. No MongoDB URI is required; the demo uses temporary in-memory
+storage and Render generates the JWT secret. The Blueprint connects the
+public HTTPS API and WSS endpoints and sets the frontend origin for backend
+CORS.
 
-In Render, create a Blueprint from this repository's `main` branch. Enter a
-MongoDB Atlas connection string when prompted for `MONGO_URI`; Render
-generates the JWT secret. Keep secrets in Render's environment settings, not
-in Git or chat. Configure Atlas network access to allow the Render service.
-The Blueprint connects the public HTTPS API and WSS endpoints and sets the
-frontend origin for backend CORS.
+This is for sharing a demo, not production: the backend can spin down after
+inactivity, causing a cold start, and registrations are lost when its
+in-memory storage resets. Persistent production use requires MongoDB and an
+always-on paid backend.
 
 ## Known trade-offs / next steps
 

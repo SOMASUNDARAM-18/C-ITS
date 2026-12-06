@@ -1,19 +1,17 @@
 services:
   - type: web
-    name: citsx-prod-api-somasundaram-18
+    name: citsx-demo-api-somasundaram-18
     runtime: python
     rootDir: backend
     branch: main
-    plan: 0.5c-512mb
+    plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
     autoDeployTrigger: commit
     envVars:
       - key: ENVIRONMENT
-        value: production
-      - key: MONGO_URI
-        sync: false
+        value: demo
       - key: MONGO_DB_NAME
         value: citsx
       - key: JWT_SECRET_KEY
@@ -21,11 +19,11 @@ services:
       - key: CORS_ORIGINS
         fromService:
           type: web
-          name: citsx-prod-web-somasundaram-18
+          name: citsx-demo-web-somasundaram-18
           envVarKey: RENDER_EXTERNAL_URL
 
   - type: web
-    name: citsx-prod-web-somasundaram-18
+    name: citsx-demo-web-somasundaram-18
     runtime: static
     rootDir: frontend
     branch: main
@@ -38,12 +36,12 @@ services:
       - key: VITE_API_BASE_URL
         fromService:
           type: web
-          name: citsx-prod-api-somasundaram-18
+          name: citsx-demo-api-somasundaram-18
           envVarKey: RENDER_EXTERNAL_URL
       - key: VITE_WS_BASE_URL
         fromService:
           type: web
-          name: citsx-prod-api-somasundaram-18
+          name: citsx-demo-api-somasundaram-18
           envVarKey: RENDER_EXTERNAL_URL
     routes:
       - type: rewrite

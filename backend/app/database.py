@@ -5,11 +5,8 @@ login history, collision/event history, analytics snapshots).
 Live vehicle tracking NEVER touches Mongo - that lives entirely in
 websocket_manager's in-memory store.
 
-If Mongo isn't reachable (e.g. quick local demo without a Mongo server
-running), we transparently fall back to a process-memory store so the
-rest of the app (auth, websockets, collision prediction) still works.
-This fallback is for developer convenience only - use real MongoDB in
-production.
+If Mongo isn't reachable in development or demo mode, the app falls back
+to a process-memory store. Production mode fails startup instead.
 """
 import logging
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -55,7 +52,7 @@ async def connect_to_mongo():
             raise RuntimeError("Production requires a reachable MongoDB database.") from None
 
         logger.warning(
-            "MongoDB unavailable (%s). Falling back to in-memory storage for local development.",
+            "MongoDB unavailable (%s). Using in-memory storage in non-production mode.",
             type(exc).__name__,
         )
         USING_MEMORY_FALLBACK = True
